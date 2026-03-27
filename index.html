@@ -1,93 +1,145 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>AI CRM</title>
+  <title>AI CRM System</title>
+
+  <!-- Fix favicon error -->
+  <link rel="icon" href="data:,">
+
   <style>
     body {
-      font-family: Arial;
-      background: #f4f6f8;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
       padding: 20px;
+      color: white;
+    }
+
+    h2 {
+      text-align: center;
     }
 
     .container {
       max-width: 600px;
       margin: auto;
-      background: white;
+      background: rgba(255, 255, 255, 0.15);
       padding: 20px;
-      border-radius: 10px;
-      box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+      border-radius: 15px;
+      backdrop-filter: blur(10px);
     }
 
     input, textarea {
       width: 100%;
       padding: 10px;
-      margin-top: 10px;
-      border-radius: 5px;
-      border: 1px solid #ccc;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: none;
     }
 
     button {
-      margin-top: 10px;
       padding: 10px;
+      margin: 5px;
       border: none;
-      background: #007bff;
+      background: #00c6ff;
       color: white;
-      border-radius: 5px;
+      border-radius: 8px;
       cursor: pointer;
     }
 
-    button:hover {
-      background: #0056b3;
-    }
-
-    h2, h3 {
-      text-align: center;
-    }
-
-    pre {
-      background: #eee;
+    .card {
+      background: white;
+      color: black;
       padding: 10px;
-      margin-top: 15px;
-      border-radius: 5px;
+      margin-top: 10px;
+      border-radius: 10px;
+    }
+
+    .chat-response {
+      background: white;
+      color: black;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 10px;
     }
   </style>
 </head>
 
 <body>
 
-<div class="container">
-  <h2>AI CRM - Log Interaction</h2>
+<h2>AI CRM System</h2>
 
-  <input id="name" placeholder="Doctor Name">
-  <textarea id="notes" placeholder="Interaction Notes"></textarea>
+<div class="container">
+
+  <input id="doctor" placeholder="Doctor Name">
+  <textarea id="notes" placeholder="Enter notes..."></textarea>
 
   <button onclick="log()">Submit</button>
   <button onclick="getAll()">Show All</button>
 
-  <h3>Chat with AI</h3>
+  <hr>
+
   <input id="chatInput" placeholder="Type message">
   <button onclick="chat()">Send</button>
 
-  <pre id="output"></pre>
+  <div id="chatOutput" class="chat-response"></div>
+
+  <div id="output"></div>
+
 </div>
 
 <script>
+
 function log(){
  fetch("http://127.0.0.1:8000/log",{
   method:"POST",
   headers:{"Content-Type":"application/json"},
   body:JSON.stringify({
-    doctor_name:document.getElementById("name").value,
-    notes:document.getElementById("notes").value
+    doctor_name: document.getElementById("doctor").value,
+    notes: document.getElementById("notes").value
   })
- }).then(res=>res.json())
-   .then(data=>document.getElementById("output").innerText=JSON.stringify(data,null,2))
+ })
+ .then(res => res.json())
+ .then(data => {
+   alert("Saved ✅");
+ })
+ .catch(err => {
+   alert("Error saving ❌");
+   console.log(err);
+ });
 }
 
 function getAll(){
+ console.log("Fetching data...");
+
  fetch("http://127.0.0.1:8000/interactions")
- .then(res=>res.json())
- .then(data=>document.getElementById("output").innerText=JSON.stringify(data,null,2))
+ .then(res => res.json())
+ .then(data => {
+   console.log("DATA:", data);
+
+   let output = document.getElementById("output");
+
+   if(!data || data.length === 0){
+     output.innerHTML = "<p>No data found</p>";
+     return;
+   }
+
+   let html = "";
+
+   data.forEach(item => {
+     html += `
+       <div class="card">
+         <b>Doctor:</b> ${item.doctor_name}<br>
+         <b>Notes:</b> ${item.notes}<br>
+         <b>Summary:</b> ${item.summary}
+       </div>
+     `;
+   });
+
+   output.innerHTML = html;
+ })
+ .catch(err => {
+   console.log("ERROR:", err);
+   document.getElementById("output").innerHTML = "Error loading data ❌";
+ });
 }
 
 function chat(){
@@ -95,11 +147,16 @@ function chat(){
   method:"POST",
   headers:{"Content-Type":"application/json"},
   body:JSON.stringify({
-    message:document.getElementById("chatInput").value
+    message: document.getElementById("chatInput").value
   })
- }).then(res=>res.json())
-   .then(data=>document.getElementById("output").innerText=JSON.stringify(data,null,2))
+ })
+ .then(res => res.json())
+ .then(data => {
+   document.getElementById("chatOutput").innerHTML =
+     "<b>AI:</b> " + data.response;
+ });
 }
+
 </script>
 
 </body>
